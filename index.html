@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#16a34a">
+    <meta name="description" content="마산무학여자고등학교 학생들을 위한 맞춤형 교내 분리배출 검색 및 O/X 퀴즈 가이드">
+    <!-- 카카오톡·SNS 링크 공유 시 미리보기 카드 설정 -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="에코 스쿨 가이드 - 마산무학여고 분리배출 도우미">
+    <meta property="og:description" content="어디에 버려야 할지 헷갈린다면 바로 검색해보세요! 교내 지도와 O/X 퀴즈까지 한 번에 확인하세요.">
+    <!-- GitHub Pages 404 방지용 인라인 SVG 파비콘 -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2316a34a'/%3E%3Cpath d='M45 19C32 19 21 26 19 39c-.4 2.5 1.7 4.6 4.2 4.2C36 41 43 30 45 19z' fill='%23ffffff'/%3E%3Cpath d='M20 44c5-6 12-11 19-14' stroke='%2316a34a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>에코 스쿨 가이드 - 마산무학여고 맞춤형 분리배출 도우미</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 아이콘 CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        eco: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 부드러운 화면 전환 애니메이션 */
+        .fade-in { animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 탭 숨김 처리 */
+        .hidden-tab { display: none; }
+        /* 커스텀 스크롤바 (모바일 앱 느낌) */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col">
+
+    <!-- 상단 고정 헤더 -->
+    <header class="bg-eco-600 text-white p-4 shadow-md sticky top-0 z-30">
+        <div class="max-w-md mx-auto flex items-center justify-between">
+            <h1 class="text-xl font-bold flex items-center gap-2 cursor-pointer" onclick="switchTab('search')">
+                <i class="fa-solid fa-leaf"></i> 에코 스쿨 가이드
+            </h1>
+            <span class="text-xs bg-eco-700 px-2.5 py-1 rounded-full font-medium whitespace-nowrap">마산무학여자고등학교</span>
+        </div>
+    </header>
+
+    <!-- 알림 메시지 토스트 (alert() 대체용) -->
+    <div id="toastMessage" class="fixed top-16 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-sm px-4 py-2.5 rounded-full shadow-lg z-50 transition-all duration-300 opacity-0 pointer-events-none whitespace-nowrap">
+        메시지 내용
+    </div>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 max-w-md mx-auto w-full bg-white shadow-sm relative overflow-y-auto pb-24">
+
+        <!-- 1. 분리배출 검색 탭 (기본 화면) -->
+        <section id="tab-search" class="p-6 fade-in">
+            <div class="mb-6">
+                <!-- 왼쪽 상단 이전 버튼 (검색 결과 및 전체 보기 화면에서 노출) -->
+                <div class="flex items-center justify-start min-h-[28px] mb-1">
+                    <button id="backToInitialBtn" type="button" onclick="resetSearchToInitial()" class="hidden inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-eco-600 transition py-1 px-2 -ml-2 rounded-lg hover:bg-gray-100">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                        <span>이전</span>
+                    </button>
+                </div>
+                <div class="text-center">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-1.5">무엇을 버리시나요?</h2>
+                    <p class="text-sm text-gray-500">어디에 버려야 할지 헷갈린다면 바로 검색해보세요!</p>
+                </div>
+            </div>
+
+            <!-- 검색 입력창 -->
+            <div class="relative mb-6">
+                <input type="text" id="searchInput" placeholder="예: 포스트잇, 종이컵, 수정테이프, 물티슈"
+                       class="w-full bg-gray-100 border-2 border-transparent focus:bg-white focus:border-eco-500 rounded-full py-3.5 px-5 pl-12 pr-10 outline-none transition-all shadow-sm text-base">
+                <i class="fa-solid fa-magnifying-glass absolute left-5 top-4 text-gray-400"></i>
+                <button id="clearSearchBtn" type="button" class="hidden absolute right-4 top-3.5 text-gray-400 hover:text-gray-600 p-1">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 검색 결과 컨테이너 -->
+            <div id="resultContainer" class="space-y-4">
+                <!-- 검색 결과가 동적으로 렌더링됩니다 -->
+            </div>
+
+            <!-- 초기 상태 안내 (추천 키워드 및 전체 품목 보기) -->
+            <div id="initialState" class="text-center py-8">
+                <div class="inline-block p-4 bg-eco-50 rounded-full text-eco-500 mb-3">
+                    <i class="fa-solid fa-recycle text-3xl"></i>
+                </div>
+                <p class="text-sm font-medium text-gray-600 mb-3">헷갈리기 쉬운 분리배출 키워드</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="포스트잇">포스트잇</button>
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="종이컵">종이컵</button>
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="물티슈">물티슈</button>
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="알루미늄 호일">알루미늄 호일</button>
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="영수증">영수증</button>
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="컵라면">컵라면 용기</button>
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="뽁뽁이">뽁뽁이</button>
+                    <button type="button" class="keyword-btn px-3.5 py-1.5 bg-gray-100 rounded-full text-sm text-gray-700 hover:bg-eco-100 hover:text-eco-700 font-medium transition" data-keyword="스프링 노트">스프링 노트</button>
+                </div>
+
+                <!-- 전체 목록 보기 토글 버튼 -->
+                <div class="mt-8 pt-6 border-t border-gray-100">
+                    <button id="showAllBtn" type="button" class="text-sm text-eco-600 font-semibold hover:underline flex items-center justify-center gap-1 mx-auto">
+                        <span>등록된 전체 품목 보기 (<span id="totalItemCount">0</span>개)</span>
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 교내 지도 탭 -->
+        <section id="tab-map" class="p-6 hidden-tab fade-in">
+            <h2 class="text-xl font-bold text-gray-800 mb-1">마산무학여고 수거함 위치 지도</h2>
+            <p class="text-sm text-gray-500 mb-5">교내 분리수거장 및 주요 배출 구역 위치를 확인하세요.</p>
+
+            <!-- 학교 평면도 -->
+            <div class="relative w-full aspect-square bg-blue-50 border-2 border-blue-200 rounded-xl overflow-hidden p-4 mb-5 flex items-center justify-center shadow-inner">
+                <!-- 본관 건물 표시 -->
+                <div class="w-3/4 h-2/3 bg-gray-200 border-2 border-gray-300 rounded-lg flex flex-col justify-between p-3 relative shadow-sm">
+
+                    <!-- 마커 1: 분리수거장 -->
+                    <div onclick="showLocationDetail('분리수거장 이용 안내', '교실에서 나온 쓰레기나 대형 쓰레기를 배출하는 곳입니다. 내용물을 깨끗이 비우고 압착한 뒤 품목별 수거함에 넣어주세요.')"
+                         class="absolute -left-3.5 -top-3.5 flex flex-col items-center group cursor-pointer z-20">
+                        <div class="w-9 h-9 bg-eco-500 text-white rounded-full flex items-center justify-center text-base shadow-md border-2 border-white animate-bounce">
+                            <i class="fa-solid fa-recycle"></i>
+                        </div>
+                        <span class="mt-1 px-2 py-0.5 bg-gray-800 text-white text-[11px] font-bold rounded shadow whitespace-nowrap">
+                            분리수거장
+                        </span>
+                    </div>
+
+                    <!-- 본관 중앙 텍스트 -->
+                    <div class="text-center font-bold text-gray-400 text-base mt-4">본 관</div>
+
+                    <!-- 하단 매점 앞 구역 -->
+                    <div class="flex justify-end w-full">
+                        <div onclick="showLocationDetail('매점 앞 구역 이용 안내', '매점 이용 후 발생하는 간식 포장재와 음료 용기는 내용물을 비운 뒤 지정된 수거함에 버려주세요.')"
+                             class="w-1/2 bg-white/90 hover:bg-eco-50 border border-gray-300 rounded-md p-2 text-center cursor-pointer transition shadow-sm">
+                            <div class="text-xs font-bold text-gray-700">매점 앞</div>
+                            <div class="text-[10px] text-gray-500 mt-0.5">간식·음료 배출</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 지도 범례 및 상세 안내 카드 -->
+            <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                <h3 class="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-eco-600"></i> 위치 안내 및 범례
+                </h3>
+                <div class="flex items-start gap-3 bg-white p-3 rounded-lg border border-gray-100">
+                    <div class="w-7 h-7 bg-eco-500 text-white rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-recycle"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">교내 통합 분리수거장</p>
+                        <p class="text-xs text-gray-600 mt-1 leading-relaxed">K동 건물 근처 주차장에 위치하였으며, 일반쓰레기와 재활용품 모두 분리 배출할 수 있습니다.</p>
+                    </div>
+                </div>
+                <div id="locationDetailBox" class="hidden bg-eco-50 border border-eco-200 p-3 rounded-lg text-xs text-eco-900">
+                    <!-- 아이콘 클릭 시 이용 수칙 상세 설명 표시 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 바른 배출 O/X 퀴즈 탭 -->
+        <section id="tab-quiz" class="p-6 hidden-tab fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">바른 분리배출 O/X 퀴즈</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">새로고침·재접속 시마다 새로운 5문제가 출제됩니다!</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="bg-eco-100 text-eco-700 px-3 py-1 rounded-full text-xs font-bold">
+                        <span id="quizProgress">1 / 5</span>
+                    </div>
+                    <button type="button" onclick="generateNewQuizSet(true)" title="새로운 문제 5개 뽑기"
+                            class="w-7 h-7 rounded-full bg-gray-100 hover:bg-eco-100 text-gray-600 hover:text-eco-700 flex items-center justify-center text-xs transition">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 퀴즈 카드 -->
+            <div id="quizCard" class="bg-white border-2 border-gray-100 rounded-2xl p-6 shadow-sm text-center my-4">
+                <span class="inline-block px-3 py-1 bg-eco-50 text-eco-600 text-xs font-bold rounded-full mb-4">Q. 문제</span>
+                <h3 id="quizQuestion" class="text-lg font-bold text-gray-800 leading-relaxed min-h-[4.5rem] flex items-center justify-center">
+                    문제가 로딩 중입니다...
+                </h3>
+
+                <!-- O / X 선택 버튼 -->
+                <div id="quizButtons" class="grid grid-cols-2 gap-4 mt-6">
+                    <button type="button" onclick="checkQuizAnswer(true)" class="py-5 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-600 font-bold text-3xl transition active:scale-95">
+                        O
+                    </button>
+                    <button type="button" onclick="checkQuizAnswer(false)" class="py-5 rounded-xl bg-red-50 hover:bg-red-100 border-2 border-red-200 text-red-600 font-bold text-3xl transition active:scale-95">
+                        X
+                    </button>
+                </div>
+
+                <!-- 정답 및 해설 영역 -->
+                <div id="quizFeedback" class="hidden mt-6 pt-5 border-t border-gray-100 text-left fade-in">
+                    <div id="quizResultBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2"></div>
+                    <p id="quizExplanation" class="text-sm text-gray-700 leading-relaxed bg-gray-50 p-3.5 rounded-xl"></p>
+                    <button id="nextQuizBtn" type="button" onclick="nextQuiz()" class="w-full mt-4 bg-eco-600 hover:bg-eco-700 text-white font-bold py-3 rounded-xl transition">
+                        다음 문제 풀기 <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5문제 완료 후 결과 요약 카드 -->
+            <div id="quizSummaryCard" class="hidden bg-white border-2 border-eco-100 rounded-2xl p-6 shadow-sm text-center my-4 fade-in">
+                <div class="w-14 h-14 bg-eco-100 text-eco-600 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-800 mb-1">오늘의 퀴즈 완료!</h3>
+                <p id="quizScoreText" class="text-sm font-bold text-eco-600 mb-3">5문제 중 5문제를 맞혔어요!</p>
+                <p class="text-xs text-gray-500 leading-relaxed mb-5">
+                    다음에 다시 들어오거나 아래 버튼을 누르면<br>전혀 다른 새로운 문제 세트가 출제됩니다.
+                </p>
+                <button type="button" onclick="generateNewQuizSet(true)" class="w-full bg-eco-600 hover:bg-eco-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm">
+                    <i class="fa-solid fa-shuffle mr-1"></i> 새로운 5문제 도전하기
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. 제보 및 문의하기 탭 -->
+        <section id="tab-report" class="p-6 hidden-tab fade-in">
+            <h2 class="text-xl font-bold text-gray-800 mb-1">제보 및 문의하기</h2>
+            <p class="text-sm text-gray-500 mb-5">찾으시는 쓰레기가 없거나 헷갈리는 배출 방법이 있다면 제보해주세요!</p>
+
+            <!-- 제보 입력 폼 -->
+            <form id="reportForm" class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-3.5 shadow-sm">
+                <div class="flex justify-end -mb-1">
+                    <span class="text-[11px] text-gray-500"><span class="text-red-500 font-bold">*</span> 필수 입력 항목</span>
+                </div>
+                <div>
+                    <label for="reportItemName" class="block text-xs font-bold text-gray-700 mb-1">쓰레기 품목명 <span class="text-red-500">*</span></label>
+                    <input type="text" id="reportItemName" required placeholder="예: 알루미늄 호일, 수정테이프, 포스트잇"
+                           class="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-eco-500">
+                </div>
+                <div>
+                    <label for="reportItemDesc" class="block text-xs font-bold text-gray-700 mb-1">궁금한 점 또는 제보 내용 <span class="text-red-500">*</span></label>
+                    <textarea id="reportItemDesc" rows="3" required placeholder="예: 매점에서 산 도시락 용기 뚜껑은 플라스틱으로 버리나요?"
+                              class="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-eco-500 resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-eco-600 hover:bg-eco-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>제보 등록하기</span>
+                </button>
+            </form>
+
+            <!-- 최근 접수된 학생 문의 및 관리자 답변 영역 -->
+            <div class="mt-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                        <span>최근 접수된 학생 문의</span>
+                        <span class="text-[11px] text-eco-600 bg-eco-50 px-2 py-0.5 rounded-full font-medium">자동 저장</span>
+                    </h3>
+                    <button id="adminToggleBtn" type="button" onclick="toggleAdminMode()" class="text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 font-medium transition flex items-center gap-1">
+                        <i class="fa-solid fa-lock text-[10px]"></i>
+                        <span id="adminToggleText">관리자 모드</span>
+                    </button>
+                </div>
+
+                <!-- 관리자 로그인 인라인 패널 -->
+                <div id="adminAuthPanel" class="hidden mb-3 bg-gray-800 text-white p-3.5 rounded-xl shadow-sm fade-in">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-shield-halved text-eco-400"></i> 관리자 인증
+                        </span>
+                        <span class="text-[11px] text-gray-400">시연용 비밀번호: 1234</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="password" id="adminPasswordInput" placeholder="비밀번호 입력 (1234)"
+                               class="flex-1 bg-gray-700 text-white text-xs rounded-lg px-3 py-2 border border-gray-600 focus:outline-none focus:border-eco-400">
+                        <button type="button" onclick="verifyAdminPassword()" class="bg-eco-600 hover:bg-eco-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+                            확인
+                        </button>
+                        <button type="button" onclick="closeAdminAuthPanel()" class="bg-gray-600 hover:bg-gray-500 text-gray-200 text-xs px-2.5 py-2 rounded-lg transition">
+                            취소
+                        </button>
+                    </div>
+                    <p id="adminAuthError" class="hidden text-xs text-red-400 font-bold mt-2 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>비밀번호가 틀렸습니다. 다시 입력해주세요.</span>
+                    </p>
+                </div>
+
+                <!-- 제보 목록 컨테이너 -->
+                <div id="reportList" class="space-y-3">
+                    <!-- 질문과 관리자 답변 카드가 동적으로 렌더링됩니다 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 고정 네비게이션 바 -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
+        <div class="max-w-md mx-auto grid grid-cols-4 h-16">
+            <button type="button" onclick="switchTab('search')" id="nav-search" class="nav-btn flex flex-col items-center justify-center text-eco-600 font-bold transition">
+                <i class="fa-solid fa-magnifying-glass text-lg mb-1"></i>
+                <span class="text-[11px]">분리배출 검색</span>
+            </button>
+            <button type="button" onclick="switchTab('map')" id="nav-map" class="nav-btn flex flex-col items-center justify-center text-gray-400 hover:text-gray-600 transition">
+                <i class="fa-solid fa-map-location-dot text-lg mb-1"></i>
+                <span class="text-[11px]">교내 지도</span>
+            </button>
+            <button type="button" onclick="switchTab('quiz')" id="nav-quiz" class="nav-btn flex flex-col items-center justify-center text-gray-400 hover:text-gray-600 transition">
+                <i class="fa-solid fa-circle-question text-lg mb-1"></i>
+                <span class="text-[11px]">O/X 퀴즈</span>
+            </button>
+            <button type="button" onclick="switchTab('report')" id="nav-report" class="nav-btn flex flex-col items-center justify-center text-gray-400 hover:text-gray-600 transition">
+                <i class="fa-solid fa-pen-to-square text-lg mb-1"></i>
+                <span class="text-[11px]">제보·문의</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 애플리케이션 로직 스크립트 -->
+    <script>
+        // 1. 학교 맞춤형 분리배출 데이터베이스 (환경부 · 한국환경공단 '내 손안의 분리배출' 기준)
+        const recyclingDB = [
+            {
+                name: "포스트잇 (접착식 메모지)",
+                keywords: ["포스트잇", "접착식 메모지", "메모지", "스티커 메모", "종이"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-note-sticky",
+                steps: [
+                    "포스트잇 윗부분에는 강력한 점착제(접착제)가 발라져 있어 재활용 공정에서 펄프와 분리되지 않습니다.",
+                    "종이 수거함에 섞이면 재활용 기계를 오염시키므로 일반쓰레기(종량제)로 버려야 합니다.",
+                    "만약 접착 부분을 가위로 완전히 잘라낸 순수 종이 부분만 남겼다면 종이로 배출할 수 있습니다."
+                ],
+                tip: "끈적한 접착제가 붙어 있는 종이는 재활용이 어렵다고 기억하세요!"
+            },
+            {
+                name: "종이컵",
+                keywords: ["종이컵", "일회용 컵", "자판기 컵", "종이"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-mug-saucer",
+                steps: [
+                    "종이컵 안쪽은 폴리에틸렌(PE) 플라스틱으로 코팅되어 있어 일반 종이(공책·시험지) 수거함에 섞어 버리면 재활용이 불가능합니다.",
+                    "학교 교실처럼 일반 종이 수거함만 있는 곳에서는 내용물을 비운 뒤 일반쓰레기로 버려야 합니다.",
+                    "단, 환경부 지침상 물로 깨끗이 헹군 뒤 종이팩·종이컵 전용 수거함에 따로 모아 배출할 때만 화장지 등으로 재활용됩니다."
+                ],
+                tip: "일반 폐지함에 종이컵을 섞어 넣으면 다른 종이 재활용까지 방해하게 됩니다!"
+            },
+            {
+                name: "컵라면 용기 (매점 라면)",
+                keywords: ["컵라면", "라면", "용기", "스티로폼"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-bowl-food",
+                steps: [
+                    "라면 국물이나 빨간 양념 자국이 남아있는 용기는 재활용이 불가능하므로 일반쓰레기로 버립니다.",
+                    "종이 재질 컵라면 용기 역시 음식물 오염 시 일반쓰레기로 배출합니다.",
+                    "단, 물로 깨끗이 씻어 국물 자국이 전혀 없는 흰색 발포합성수지 용기는 플라스틱으로 배출할 수 있습니다."
+                ],
+                tip: "학교에서는 세척이 어려우므로 국물을 비운 뒤 일반쓰레기통에 버리는 것이 가장 정확합니다!"
+            },
+            {
+                name: "물티슈",
+                keywords: ["물티슈", "티슈", "휴지"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-trash-can",
+                steps: [
+                    "물티슈는 종이가 아니라 합성수지(플라스틱) 계열 섬유로 만들어집니다.",
+                    "재활용이 전혀 불가능하므로 반드시 일반쓰레기통에 버려야 합니다.",
+                    "물티슈를 다 쓴 뒤 남은 포장 봉투는 비닐로, 플라스틱 캡은 플라스틱으로 분리합니다."
+                ],
+                tip: "절대 종이 수거함이나 화장실 변기에 버리지 마세요!"
+            },
+            {
+                name: "영수증 (매점 영수증)",
+                keywords: ["영수증", "종이", "매점 영수증", "감열지"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-receipt",
+                steps: [
+                    "영수증은 특수 화학약품이 코팅된 '감열지'로 재활용이 불가능합니다.",
+                    "일반 종이와 섞이지 않도록 일반쓰레기통에 버려주세요."
+                ],
+                tip: "손톱으로 긁었을 때 검은 줄이 그어지는 종이는 모두 일반쓰레기입니다."
+            },
+            {
+                name: "택배 상자 (테이프 · 송장 스티커)",
+                keywords: ["택배", "택배 상자", "박스", "종이상자", "테이프", "송장"],
+                category: "종이",
+                badgeColor: "bg-amber-100 text-amber-800",
+                icon: "fa-box",
+                steps: [
+                    "상자에 붙어 있는 비닐 테이프와 운송장 스티커(코팅지)를 모두 떼어냅니다.",
+                    "떼어낸 테이프와 스티커는 재활용이 되지 않으므로 일반쓰레기로 버립니다.",
+                    "순수 종이 상자만 납작하게 접어서 종이 수거함에 배출합니다."
+                ],
+                tip: "송장 스티커를 떼어내면 개인정보 보호와 올바른 분리배출을 동시에 할 수 있어요!"
+            },
+            {
+                name: "스프링 노트 · 제본 교재",
+                keywords: ["스프링 노트", "노트", "공책", "제본", "문제집", "종이"],
+                category: "종이",
+                badgeColor: "bg-amber-100 text-amber-800",
+                icon: "fa-book",
+                steps: [
+                    "노트에서 스프링(철제 또는 플라스틱)과 비닐 표지를 모두 분리합니다.",
+                    "순수 종이 속지만 모아서 종이 수거함에 배출합니다.",
+                    "분리한 플라스틱 링은 플라스틱으로, 비닐 표지는 비닐로 버립니다."
+                ],
+                tip: "스프링이 달린 채로 종이 수거함에 버리면 재활용 기계가 고장 날 수 있어요!"
+            },
+            {
+                name: "우유팩 (급식 우유 · 멸균팩)",
+                keywords: ["우유팩", "우유", "종이팩", "멸균팩"],
+                category: "종이",
+                badgeColor: "bg-amber-100 text-amber-800",
+                icon: "fa-box-open",
+                steps: [
+                    "남은 우유를 완전히 비우고 물로 가볍게 헹궈줍니다.",
+                    "악취와 세균 번식을 막기 위해 펼쳐서 말린 뒤 납작하게 접습니다.",
+                    "일반 폐지(신문지·공책)와 구분해 종이 수거함(또는 종이팩 전용함)에 배출합니다."
+                ],
+                tip: "우유가 남은 채로 버리면 교실 쓰레기통에서 심한 악취가 나니 꼭 비워주세요!"
+            },
+            {
+                name: "비닐 코팅 전단지 · 코팅 쇼핑백",
+                keywords: ["전단지", "코팅 종이", "쇼핑백", "잡지", "광고지", "종이"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-file-lines",
+                steps: [
+                    "표면이 반질반질하게 비닐 코팅된 전단지, 학원 홍보물, 코팅 쇼핑백은 물에 풀리지 않아 재활용이 불가능합니다.",
+                    "종이 수거함이 아닌 일반쓰레기로 배출해야 합니다.",
+                    "코팅되지 않은 일반 종이 쇼핑백이라면 끈(비닐/플라스틱)을 제거한 뒤 종이로 버립니다."
+                ],
+                tip: "종이를 찢었을 때 얇은 비닐 막이 늘어나면 코팅된 종이이므로 일반쓰레기입니다!"
+            },
+            {
+                name: "볼펜 · 컴퓨터용 사인펜 · 샤프",
+                keywords: ["볼펜", "컴퓨터용 사인펜", "컴싸", "샤프", "필기구"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-pen",
+                steps: [
+                    "필기구는 플라스틱, 고무, 금속 스프링, 잉크 등 복합 재질로 구성되어 있습니다.",
+                    "크기가 작아 재활용 선별이 어려우므로 일반쓰레기로 배출합니다."
+                ],
+                tip: "다 쓴 필기구는 분해하지 않고 그대로 일반쓰레기통에 버려주세요."
+            },
+            {
+                name: "수정테이프 · 딱풀 본체",
+                keywords: ["수정테이프", "화이트", "딱풀", "풀", "문구류"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-eraser",
+                steps: [
+                    "수정테이프는 겉면이 플라스틱이지만 내부 필름 테이프와 톱니바퀴 분해가 불가능해 일반쓰레기로 버립니다.",
+                    "딱풀 역시 내부 스크류와 접착제 잔여물 세척이 어려우므로 일반쓰레기로 배출합니다."
+                ],
+                tip: "겉모습이 플라스틱이어도 여러 부품이 결합된 문구류는 일반쓰레기입니다!"
+            },
+            {
+                name: "화이트보드 마카 · 형광펜",
+                keywords: ["화이트보드 마카", "보드마카", "마카", "형광펜", "매직", "유성매직"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-highlighter",
+                steps: [
+                    "교실에서 자주 쓰는 보드마카, 형광펜, 유성매직은 내부에 잉크 솜과 펠트 촉이 들어있는 복합 재질입니다.",
+                    "플라스틱 수거함이 아닌 일반쓰레기통에 버려야 합니다."
+                ],
+                tip: "잉크가 묻어 있는 펜류는 모두 일반쓰레기로 분류됩니다."
+            },
+            {
+                name: "칫솔 (점심시간 양치 후)",
+                keywords: ["칫솔", "양치", "플라스틱 칫솔"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-tooth",
+                steps: [
+                    "칫솔 손잡이는 플라스틱이지만 칫솔모(나일론 등)와 고정용 작은 금속 심이 박혀 있습니다.",
+                    "여러 재질이 결합되어 분리가 불가능하므로 플라스틱이 아닌 일반쓰레기로 버려야 합니다."
+                ],
+                tip: "치약 튜브는 다 쓴 뒤 깨끗이 헹궈 플라스틱으로 버릴 수 있지만, 칫솔은 일반쓰레기입니다!"
+            },
+            {
+                name: "알루미늄 호일 · 과자 은박 포장지",
+                keywords: ["알루미늄 호일", "호일", "쿠킹호일", "은박지", "캔"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-sheet-plastic",
+                steps: [
+                    "알루미늄 호일은 금속 성분이 포함되어 있지만 매우 얇고 음식물이 묻기 쉬워 재활용 선별이 불가능합니다.",
+                    "캔 수거함에 넣지 말고 일반쓰레기로 배출해야 합니다."
+                ],
+                tip: "도시락 반찬 호일이나 껌 종이 은박지도 모두 일반쓰레기입니다!"
+            },
+            {
+                name: "뽁뽁이 (택배 에어캡)",
+                keywords: ["뽁뽁이", "에어캡", "완충재", "포장재", "비닐"],
+                category: "비닐",
+                badgeColor: "bg-purple-100 text-purple-700",
+                icon: "fa-braille",
+                steps: [
+                    "택배 포장에 쓰이는 에어캡(뽁뽁이)은 플라스틱이 아니라 비닐류로 분류됩니다.",
+                    "겉면에 붙은 테이프나 운송장 스티커를 제거한 뒤 비닐 수거함에 배출합니다."
+                ],
+                tip: "공기를 터뜨리지 않고 그대로 비닐 수거함에 넣어도 괜찮습니다!"
+            },
+            {
+                name: "과자 봉지 · 빵 봉지 (매점 간식)",
+                keywords: ["과자", "과자 봉지", "빵 봉지", "매점", "비닐"],
+                category: "비닐",
+                badgeColor: "bg-purple-100 text-purple-700",
+                icon: "fa-bag-shopping",
+                steps: [
+                    "과자 부스러기나 빵 크림 등 이물질을 깨끗이 털어냅니다.",
+                    "딱지 모양으로 접지 말고 펼친 상태로 비닐 수거함에 넣습니다.",
+                    "초콜릿이나 양념이 심하게 묻어 닦이지 않으면 일반쓰레기로 버립니다."
+                ],
+                tip: "딱지처럼 접으면 선별장에서 재활용이 안 되어 소각될 수 있습니다."
+            },
+            {
+                name: "삼각김밥 · 샌드위치 비닐 포장지",
+                keywords: ["삼각김밥", "샌드위치", "비닐 포장지", "도시락 비닐", "비닐"],
+                category: "비닐",
+                badgeColor: "bg-purple-100 text-purple-700",
+                icon: "fa-rice-bowl",
+                steps: [
+                    "밥풀이나 마요네즈·소스 등 음식물 찌꺼기를 깨끗이 털어내거나 닦아냅니다.",
+                    "이물질이 없는 깨끗한 비닐 포장지는 비닐 수거함에 배출합니다.",
+                    "소스가 심하게 묻어 닦이지 않는 부분은 일반쓰레기로 버립니다."
+                ],
+                tip: "음식물이 묻은 비닐을 그대로 넣으면 다른 깨끗한 비닐까지 오염됩니다!"
+            },
+            {
+                name: "테이크아웃 일회용 컵 · 빨대",
+                keywords: ["테이크아웃", "일회용 컵", "커피컵", "음료컵", "빨대"],
+                category: "플라스틱",
+                badgeColor: "bg-blue-100 text-blue-700",
+                icon: "fa-mug-hot",
+                steps: [
+                    "남은 음료와 얼음을 비우고 물로 깨끗이 헹굽니다.",
+                    "플라스틱 컵과 뚜껑은 플라스틱으로 배출하고, 종이 컵홀더는 종이로 분리합니다.",
+                    "빨대는 크기가 작아 재활용이 안 되므로 일반쓰레기로 버립니다."
+                ],
+                tip: "음료가 남아있으면 재활용 선별이 불가능하니 꼭 비워주세요!"
+            },
+            {
+                name: "투명 L자 파일 · 클리어파일",
+                keywords: ["L자 파일", "파일", "클리어파일", "프린트 파일", "플라스틱"],
+                category: "플라스틱",
+                badgeColor: "bg-blue-100 text-blue-700",
+                icon: "fa-folder-open",
+                steps: [
+                    "시험지나 프린트를 끼우는 투명 PP 재질 L자 파일은 플라스틱 수거함으로 배출합니다.",
+                    "파일 겉면에 붙은 이름표 스티커나 인덱스 테이프는 떼어서 일반쓰레기로 버립니다.",
+                    "만약 금속 집게나 스프링이 달린 바인더 파일이라면 금속 부품을 분리한 뒤 플라스틱으로 버립니다."
+                ],
+                tip: "인쇄물이나 종이가 안에 끼워져 있지 않은지 꼭 확인하고 배출하세요!"
+            },
+            {
+                name: "깨진 손거울 · 머리핀 · 헤어끈",
+                keywords: ["손거울", "거울", "머리핀", "헤어끈", "고무줄", "머리끈"],
+                category: "일반쓰레기",
+                badgeColor: "bg-gray-200 text-gray-800",
+                icon: "fa-wand-magic-sparkles",
+                steps: [
+                    "손거울은 유리 뒷면에 은과 구리 등이 코팅되어 있어 일반 유리병과 재활용 공정이 다릅니다. 깨진 경우 신문지에 감싸 일반쓰레기로 버립니다.",
+                    "머리핀·헤어끈·집게핀 등은 플라스틱, 금속, 고무, 섬유가 섞인 복합 소형 용품이므로 일반쓰레기로 배출합니다."
+                ],
+                tip: "유리병 수거함에는 오직 온전한 음료·식료품 유리병만 넣어야 합니다!"
+            }
+        ];
+
+        // 2. O/X 퀴즈 문제 은행 (25개 문항 중 접속·새로고침마다 중복 없이 5문항 랜덤 출제)
+        const quizPool = [
+            {
+                question: "매점에서 받은 영수증은 종이로 만들어졌으므로 종이 수거함에 버린다.",
+                answer: false,
+                explanation: "영수증은 특수 화학물질이 코팅된 '감열지'라서 재활용이 불가능합니다. 반드시 일반쓰레기로 버려야 합니다."
+            },
+            {
+                question: "물티슈는 휴지와 달리 플라스틱(합성수지) 성분이라 일반쓰레기로 버려야 한다.",
+                answer: true,
+                explanation: "물티슈는 폴리에스테르 등의 합성섬유로 만들어져 물에 녹지 않고 재활용도 불가능하므로 일반쓰레기입니다."
+            },
+            {
+                question: "스프링 노트를 버릴 때는 스프링을 제거하지 않고 통째로 종이 수거함에 넣어도 된다.",
+                answer: false,
+                explanation: "플라스틱이나 철제 스프링, 비닐 표지를 모두 제거한 뒤 순수 종이 속지만 종이로 배출해야 합니다."
+            },
+            {
+                question: "투명 페트병을 버릴 때는 비닐 라벨을 떼어내고 찌그러뜨린 뒤 뚜껑을 닫아서 배출한다.",
+                answer: true,
+                explanation: "라벨을 제거해야 고품질 재생 원료로 쓰일 수 있으며, 뚜껑을 닫아 배출하면 이물질 유입을 막아줍니다."
+            },
+            {
+                question: "라면 국물 자국이 붉게 남은 컵라면 용기는 재활용이 안 되므로 일반쓰레기로 버려야 한다.",
+                answer: true,
+                explanation: "양념이나 국물이 밴 컵라면 용기는 재활용이 불가능해 일반쓰레기로 배출해야 합니다."
+            },
+            {
+                question: "포스트잇(접착식 메모지)은 윗부분에 점착제가 발라져 있어 일반쓰레기로 버려야 한다.",
+                answer: true,
+                explanation: "점착제가 재활용 공정의 펄프를 오염시키므로 접착 부분을 잘라내지 않는 한 일반쓰레기로 배출합니다."
+            },
+            {
+                question: "종이컵은 교실의 일반 종이(공책·시험지) 수거함에 함께 섞어 버려도 재활용이 잘 된다.",
+                answer: false,
+                explanation: "종이컵 안쪽은 플라스틱(PE)으로 코팅되어 있어 일반 폐지와 섞이면 재활용이 안 됩니다. 전용 수거함이 없으면 일반쓰레기입니다."
+            },
+            {
+                question: "도시락 반찬을 쌌던 알루미늄 호일은 금속 성분이므로 캔 수거함에 버려야 한다.",
+                answer: false,
+                explanation: "알루미늄 호일은 너무 얇고 음식물이 묻기 쉬워 재활용 선별이 불가능하므로 일반쓰레기로 버려야 합니다."
+            },
+            {
+                question: "다 쓴 볼펜이나 컴퓨터용 사인펜은 겉면이 플라스틱이므로 플라스틱 수거함에 버린다.",
+                answer: false,
+                explanation: "필기구는 잉크 솜, 금속 스프링, 고무 등이 결합된 복합 재질이라 분리가 어려우므로 일반쓰레기로 버립니다."
+            },
+            {
+                question: "다 쓴 수정테이프 본체는 내부 테이프와 톱니바퀴 분해가 어려워 일반쓰레기로 버려야 한다.",
+                answer: true,
+                explanation: "겉면이 플라스틱이라도 내부 부품 분해가 불가능한 복합 문구류는 일반쓰레기(종량제)로 배출합니다."
+            },
+            {
+                question: "택배 상자를 버릴 때는 비닐 테이프와 운송장 스티커를 모두 떼어낸 뒤 접어서 종이로 배출한다.",
+                answer: true,
+                explanation: "테이프와 코팅된 송장 스티커는 재활용되지 않으므로 제거 후 일반쓰레기로 버리고 순수 상자만 종이로 배출합니다."
+            },
+            {
+                question: "택배 포장에 들어 있는 뽁뽁이(에어캡)는 플라스틱이 아니라 비닐 수거함에 버려야 한다.",
+                answer: true,
+                explanation: "에어캡(뽁뽁이)은 비닐류로 분류되므로 겉면의 테이프나 스티커를 떼어낸 뒤 비닐 수거함에 넣어야 합니다."
+            },
+            {
+                question: "과자 봉지는 부피를 줄이기 위해 딱지 모양으로 작게 접어서 비닐 수거함에 넣는 것이 좋다.",
+                answer: false,
+                explanation: "비닐을 딱지처럼 작게 접으면 선별장에서 재활용품으로 인식하지 못해 소각될 수 있으므로 펼쳐서 배출해야 합니다."
+            },
+            {
+                question: "점심시간 양치 후 수명이 다한 칫솔은 플라스틱 수거함에 버려야 한다.",
+                answer: false,
+                explanation: "칫솔은 손잡이(플라스틱)와 칫솔모(나일론), 금속 심이 박혀 있는 복합 재질이므로 일반쓰레기로 버려야 합니다."
+            },
+            {
+                question: "다 쓴 치약 튜브는 가위로 잘라 남은 치약을 헹군 뒤 플라스틱으로 배출할 수 있다.",
+                answer: true,
+                explanation: "치약 튜브는 내부 잔여물을 깨끗이 비우고 물로 헹구면 플라스틱류로 재활용할 수 있습니다."
+            },
+            {
+                question: "깨진 손거울이나 유리컵은 일반 유리병과 함께 유리병 수거함에 버려야 한다.",
+                answer: false,
+                explanation: "거울·내열유리·도자기는 일반 음료병과 녹는 온도가 달라 재활용이 안 되므로 신문지 등에 싸서 일반쓰레기로 버립니다."
+            },
+            {
+                question: "표면이 반질반질하게 비닐 코팅된 학원 전단지나 코팅 쇼핑백은 일반쓰레기로 버려야 한다.",
+                answer: true,
+                explanation: "비닐 코팅된 종이는 물에 풀리지 않아 재활용 공정을 방해하므로 일반쓰레기로 배출해야 합니다."
+            },
+            {
+                question: "음료수 캔을 버릴 때는 내용물을 비우고 물로 헹군 뒤 찌그러뜨려 캔 수거함에 배출한다.",
+                answer: true,
+                explanation: "이물질을 비우고 부피를 줄여 배출하면 수거와 재활용 효율이 훨씬 높아집니다."
+            },
+            {
+                question: "테이크아웃 음료에 꽂혀 있던 플라스틱 빨대는 크기가 작아 선별이 안 되므로 일반쓰레기로 버린다.",
+                answer: true,
+                explanation: "빨대는 부피가 너무 작아 재활용 선별장에서 걸러지지 않으므로 일반쓰레기통에 버려야 합니다."
+            },
+            {
+                question: "매점에서 산 삼각김밥 비닐 포장지는 밥풀과 소스를 깨끗이 털어내면 비닐로 배출할 수 있다.",
+                answer: true,
+                explanation: "음식물 이물질이 남아있지 않도록 털어내면 비닐류로 재활용이 가능합니다."
+            },
+            {
+                question: "교실에서 다 쓴 화이트보드 마카나 형광펜은 플라스틱 수거함에 분리배출한다.",
+                answer: false,
+                explanation: "보드마카와 형광펜은 내부에 잉크 솜과 펠트 촉이 들어있는 복합 재질이므로 일반쓰레기로 버려야 합니다."
+            },
+            {
+                question: "급식으로 나온 멸균 우유팩은 내용물을 비우고 헹군 뒤 일반 폐지(공책·신문)와 구분해 배출한다.",
+                answer: true,
+                explanation: "종이팩은 고급 펄프로 만들어져 일반 폐지와 섞이지 않게 따로 모아야 화장지 등으로 재활용됩니다."
+            },
+            {
+                question: "프린트를 보관하던 투명 L자 파일(클리어파일)은 스티커와 종이를 빼면 플라스틱으로 버릴 수 있다.",
+                answer: true,
+                explanation: "투명 PP 재질 L자 파일은 이름표 스티커와 내부 종이만 제거하면 플라스틱 수거함에 배출할 수 있습니다."
+            },
+            {
+                question: "다 쓴 딱풀 본체는 겉면이 플라스틱이므로 그대로 플라스틱 수거함에 버린다.",
+                answer: false,
+                explanation: "딱풀은 내부 스크류 부품과 접착제 잔여물 세척이 어려우므로 일반쓰레기로 배출해야 합니다."
+            },
+            {
+                question: "끊어진 머리끈이나 부러진 집게핀은 플라스틱·고무·금속이 섞여 있어 일반쓰레기로 버린다.",
+                answer: true,
+                explanation: "여러 재질이 섞인 소형 생활용품은 재질 분리가 불가능하므로 일반쓰레기로 배출해야 합니다."
+            }
+        ];
+
+        const QUIZ_STORAGE_KEY = 'ecoSchoolLastQuizIndices_v1';
+        const QUIZ_COUNT_PER_SESSION = 5;
+        let activeQuizList = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+
+        // DOM 요소 참조
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const backToInitialBtn = document.getElementById('backToInitialBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        const initialState = document.getElementById('initialState');
+        const totalItemCount = document.getElementById('totalItemCount');
+        const showAllBtn = document.getElementById('showAllBtn');
+
+        // 페이지 로드 시 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            totalItemCount.textContent = recyclingDB.length;
+            generateNewQuizSet(false);
+            renderReports();
+        });
+
+        // 앱 재접속(브라우저 탭 활성화) 시 새로운 퀴즈 세트 출제
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                generateNewQuizSet(false);
+                const quizTab = document.getElementById('tab-quiz');
+                if (quizTab && !quizTab.classList.contains('hidden-tab')) {
+                    showToast('다시 접속하여 새로운 O/X 퀴즈 5문제가 출제되었습니다!');
+                }
+            }
+        });
+
+        // 검색 화면을 초기 상태로 리셋
+        function resetSearchToInitial() {
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            backToInitialBtn.classList.add('hidden');
+            resultContainer.innerHTML = '';
+            initialState.classList.remove('hidden');
+        }
+
+        // 하단 네비게이션 탭 전환
+        function switchTab(tabName) {
+            if (tabName === 'search') {
+                resetSearchToInitial();
+            }
+
+            const tabs = ['search', 'map', 'quiz', 'report'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    section.classList.remove('hidden-tab');
+                    navBtn.classList.remove('text-gray-400', 'hover:text-gray-600');
+                    navBtn.classList.add('text-eco-600', 'font-bold');
+                } else {
+                    section.classList.add('hidden-tab');
+                    navBtn.classList.remove('text-eco-600', 'font-bold');
+                    navBtn.classList.add('text-gray-400', 'hover:text-gray-600');
+                }
+            });
+        }
+
+        // 검색어 필터링 로직
+        function performSearch(rawQuery) {
+            const query = rawQuery.trim();
+            if (!query) {
+                resetSearchToInitial();
+                return;
+            }
+
+            clearSearchBtn.classList.remove('hidden');
+            backToInitialBtn.classList.remove('hidden');
+            initialState.classList.add('hidden');
+
+            const normalizedQuery = query.toLowerCase().replace(/\s+/g, '');
+            const filtered = recyclingDB.filter(item => {
+                const matchName = item.name.toLowerCase().replace(/\s+/g, '').includes(normalizedQuery);
+                const matchCategory = item.category.toLowerCase().replace(/\s+/g, '').includes(normalizedQuery);
+                const matchKeyword = item.keywords.some(k =>
+                    k.toLowerCase().replace(/\s+/g, '').includes(normalizedQuery)
+                );
+                return matchName || matchCategory || matchKeyword;
+            });
+
+            renderResults(filtered, query);
+        }
+
+        // 검색 결과 카드 렌더링
+        function renderResults(items, query = '') {
+            if (items.length === 0) {
+                resultContainer.innerHTML = `
+                    <div class="text-center py-10 bg-gray-50 rounded-2xl border border-gray-100 px-4 fade-in">
+                        <div class="inline-block p-3 bg-gray-200 text-gray-500 rounded-full mb-3">
+                            <i class="fa-solid fa-magnifying-glass text-xl"></i>
+                        </div>
+                        <p class="text-sm font-bold text-gray-700 mb-1">'${escapeHTML(query)}'에 대한 검색 결과가 없습니다.</p>
+                        <p class="text-xs text-gray-500 mb-4">하단의 '제보·문의' 탭에서 새로운 쓰레기를 제보해 주세요!</p>
+                        <button type="button" onclick="switchTab('report')" class="px-4 py-2 bg-eco-600 text-white text-xs font-bold rounded-full hover:bg-eco-700 transition">
+                            제보하러 가기
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            resultContainer.innerHTML = items.map(item => `
+                <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm fade-in">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-eco-50 text-eco-600 flex items-center justify-center text-base shrink-0">
+                                <i class="fa-solid ${item.icon}"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-gray-800">${escapeHTML(item.name)}</h3>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${item.badgeColor} shrink-0">
+                            ${escapeHTML(item.category)}
+                        </span>
+                    </div>
+                    <ul class="space-y-2 text-sm text-gray-700 mb-3.5">
+                        ${item.steps.map((step, idx) => `
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 rounded-full bg-eco-100 text-eco-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                <span class="leading-relaxed">${escapeHTML(step)}</span>
+                            </li>
+                        `).join('')}
+                    </ul>
+                    <div class="bg-eco-50 border border-eco-100 rounded-xl p-3 text-xs text-eco-900 flex items-start gap-2">
+                        <i class="fa-solid fa-lightbulb text-eco-600 mt-0.5 shrink-0"></i>
+                        <span>${escapeHTML(item.tip)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 검색 이벤트 리스너
+        searchInput.addEventListener('input', (e) => {
+            performSearch(e.target.value);
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            resetSearchToInitial();
+            searchInput.focus();
+        });
+
+        document.querySelectorAll('.keyword-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const keyword = btn.getAttribute('data-keyword');
+                searchInput.value = keyword;
+                performSearch(keyword);
+            });
+        });
+
+        showAllBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            backToInitialBtn.classList.remove('hidden');
+            initialState.classList.add('hidden');
+            renderResults(recyclingDB);
+        });
+
+        // 3. 교내 지도 마커 클릭 시 상세 안내 표시
+        function showLocationDetail(title, desc) {
+            const detailBox = document.getElementById('locationDetailBox');
+            detailBox.innerHTML = `
+                <p class="font-bold text-eco-800 mb-1"><i class="fa-solid fa-location-dot mr-1"></i> ${escapeHTML(title)}</p>
+                <p class="leading-relaxed">${escapeHTML(desc)}</p>
+            `;
+            detailBox.classList.remove('hidden');
+        }
+
+        // 4. O/X 퀴즈 로직 (직전 세트 제외 무작위 5문항 출제)
+        function generateNewQuizSet(showNotice = false) {
+            let previousIndices = [];
+            try {
+                const saved = localStorage.getItem(QUIZ_STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        previousIndices = parsed;
+                    }
+                }
+            } catch (error) {
+                console.error('이전 퀴즈 이력 로드 오류:', error);
+            }
+
+            const allIndices = quizPool.map((_, idx) => idx);
+            let candidateIndices = allIndices.filter(idx => !previousIndices.includes(idx));
+            if (candidateIndices.length < QUIZ_COUNT_PER_SESSION) {
+                candidateIndices = [...allIndices];
+            }
+
+            for (let i = candidateIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [candidateIndices[i], candidateIndices[j]] = [candidateIndices[j], candidateIndices[i]];
+            }
+
+            const selectedIndices = candidateIndices.slice(0, QUIZ_COUNT_PER_SESSION);
+            activeQuizList = selectedIndices.map(idx => quizPool[idx]);
+
+            try {
+                localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(selectedIndices));
+            } catch (error) {
+                console.error('퀴즈 이력 저장 오류:', error);
+            }
+
+            currentQuizIndex = 0;
+            quizScore = 0;
+            document.getElementById('quizCard').classList.remove('hidden');
+            document.getElementById('quizSummaryCard').classList.add('hidden');
+            loadQuiz(0);
+
+            if (showNotice) {
+                showToast('새로운 O/X 퀴즈 5문제가 출제되었습니다!');
+            }
+        }
+
+        function loadQuiz(index) {
+            const q = activeQuizList[index];
+            if (!q) return;
+            document.getElementById('quizProgress').textContent = `${index + 1} / ${activeQuizList.length}`;
+            document.getElementById('quizQuestion').textContent = q.question;
+            document.getElementById('quizButtons').classList.remove('hidden');
+            document.getElementById('quizFeedback').classList.add('hidden');
+
+            const nextBtn = document.getElementById('nextQuizBtn');
+            if (index === activeQuizList.length - 1) {
+                nextBtn.innerHTML = '퀴즈 결과 보기 <i class="fa-solid fa-flag-checkered ml-1"></i>';
+            } else {
+                nextBtn.innerHTML = '다음 문제 풀기 <i class="fa-solid fa-arrow-right ml-1"></i>';
+            }
+        }
+
+        function checkQuizAnswer(userAnswer) {
+            const q = activeQuizList[currentQuizIndex];
+            const isCorrect = userAnswer === q.answer;
+            const correctLabel = q.answer ? 'O' : 'X';
+            const badge = document.getElementById('quizResultBadge');
+            const explanation = document.getElementById('quizExplanation');
+
+            if (isCorrect) {
+                quizScore += 1;
+                badge.textContent = '정답입니다! 🎉';
+                badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-eco-100 text-eco-700';
+                explanation.textContent = `맞아요! ${q.explanation}`;
+            } else {
+                badge.textContent = `아쉬워요! 정답은 '${correctLabel}'입니다 💡`;
+                badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-red-100 text-red-700';
+                explanation.textContent = `땡! ${q.explanation}`;
+            }
+
+            document.getElementById('quizButtons').classList.add('hidden');
+            document.getElementById('quizFeedback').classList.remove('hidden');
+        }
+
+        function nextQuiz() {
+            if (currentQuizIndex + 1 < activeQuizList.length) {
+                currentQuizIndex += 1;
+                loadQuiz(currentQuizIndex);
+            } else {
+                document.getElementById('quizCard').classList.add('hidden');
+                document.getElementById('quizScoreText').textContent = `${activeQuizList.length}문제 중 ${quizScore}문제를 맞혔어요!`;
+                document.getElementById('quizSummaryCard').classList.remove('hidden');
+            }
+        }
+
+        // 5. 제보 및 관리자 답변 로직 (localStorage 연동)
+        let isAdminMode = false;
+        const REPORT_STORAGE_KEY = 'ecoSchoolReports_v2';
+
+        const defaultReports = [
+            {
+                id: 1,
+                itemName: '수정테이프 본체',
+                question: '다 쓴 수정테이프 플라스틱 통은 플라스틱으로 분리배출하나요?',
+                status: '검토 완료',
+                reply: '다 쓴 수정테이프는 내부 테이프와 톱니바퀴 분해가 어려워 일반쓰레기(종량제)로 버려야 합니다!'
+            },
+            {
+                id: 2,
+                itemName: '포스트잇 (접착식 메모지)',
+                question: '공부할 때 사용한 포스트잇은 윗부분에 접착제가 묻어 있는데 종이로 분리배출하나요?',
+                status: '접수 대기',
+                reply: ''
+            }
+        ];
+
+        // XSS 방지를 위한 HTML 이스케이프
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 상단 토스트 알림 표시
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toastMessage');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function loadReports() {
+            try {
+                const saved = localStorage.getItem(REPORT_STORAGE_KEY);
+                if (saved !== null) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        return parsed;
+                    }
+                }
+            } catch (error) {
+                console.error('제보 데이터 로드 오류:', error);
+            }
+            return [...defaultReports];
+        }
+
+        function saveReports(reports) {
+            try {
+                localStorage.setItem(REPORT_STORAGE_KEY, JSON.stringify(reports));
+            } catch (error) {
+                console.error('제보 데이터 저장 오류:', error);
+            }
+        }
+
+        function toggleAdminMode() {
+            const authPanel = document.getElementById('adminAuthPanel');
+            const toggleBtn = document.getElementById('adminToggleBtn');
+            const toggleText = document.getElementById('adminToggleText');
+
+            if (isAdminMode) {
+                isAdminMode = false;
+                toggleBtn.className = 'text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 font-medium transition flex items-center gap-1';
+                toggleBtn.querySelector('i').className = 'fa-solid fa-lock text-[10px]';
+                toggleText.textContent = '관리자 모드';
+                authPanel.classList.add('hidden');
+                renderReports();
+                showToast('관리자 모드가 해제되었습니다.');
+            } else {
+                authPanel.classList.remove('hidden');
+                document.getElementById('adminPasswordInput').focus();
+            }
+        }
+
+        function verifyAdminPassword() {
+            const input = document.getElementById('adminPasswordInput');
+            const authPanel = document.getElementById('adminAuthPanel');
+            const authError = document.getElementById('adminAuthError');
+            const toggleBtn = document.getElementById('adminToggleBtn');
+            const toggleText = document.getElementById('adminToggleText');
+
+            if (input.value.trim() === '1234') {
+                isAdminMode = true;
+                input.value = '';
+                input.classList.remove('border-red-500');
+                input.classList.add('border-gray-600');
+                authError.classList.add('hidden');
+                authPanel.classList.add('hidden');
+                toggleBtn.className = 'text-xs px-2.5 py-1 rounded-lg border border-eco-600 bg-eco-600 text-white font-bold transition flex items-center gap-1';
+                toggleBtn.querySelector('i').className = 'fa-solid fa-lock-open text-[10px]';
+                toggleText.textContent = '관리자 모드 ON';
+                renderReports();
+                showToast('관리자 모드로 전환되었습니다.');
+            } else {
+                input.value = '';
+                input.classList.remove('border-gray-600');
+                input.classList.add('border-red-500');
+                authError.classList.remove('hidden');
+                showToast('비밀번호가 틀렸습니다. 다시 확인해주세요.');
+                input.focus();
+            }
+        }
+
+        function closeAdminAuthPanel() {
+            const input = document.getElementById('adminPasswordInput');
+            const authPanel = document.getElementById('adminAuthPanel');
+            const authError = document.getElementById('adminAuthError');
+            input.value = '';
+            input.classList.remove('border-red-500');
+            input.classList.add('border-gray-600');
+            authError.classList.add('hidden');
+            authPanel.classList.add('hidden');
+        }
+
+        document.getElementById('adminPasswordInput').addEventListener('input', (e) => {
+            e.target.classList.remove('border-red-500');
+            e.target.classList.add('border-gray-600');
+            document.getElementById('adminAuthError').classList.add('hidden');
+        });
+
+        document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                verifyAdminPassword();
+            }
+        });
+
+        function renderReports() {
+            const reportList = document.getElementById('reportList');
+            const reports = loadReports();
+
+            if (reports.length === 0) {
+                reportList.innerHTML = `
+                    <div class="text-center py-8 bg-gray-50 rounded-xl border border-gray-100 text-xs text-gray-500">
+                        아직 등록된 학생 문의가 없습니다.
+                    </div>
+                `;
+                return;
+            }
+
+            reportList.innerHTML = reports.map(item => {
+                const isCompleted = item.status === '검토 완료';
+                const statusBadgeClass = isCompleted
+                    ? 'bg-eco-100 text-eco-700'
+                    : 'bg-amber-100 text-amber-700';
+
+                const replySection = item.reply
+                    ? `
+                        <div class="mt-3 pt-3 border-t border-gray-100 bg-eco-50/70 rounded-xl p-3">
+                            <p class="text-xs font-bold text-eco-700 mb-1">↳ 관리자 답변</p>
+                            <p class="text-xs text-gray-700 leading-relaxed">${escapeHTML(item.reply)}</p>
+                        </div>
+                    `
+                    : '';
+
+                const adminControls = isAdminMode
+                    ? `
+                        <div class="mt-3 pt-3 border-t border-dashed border-gray-200 space-y-2">
+                            <label class="block text-[11px] font-bold text-gray-600">관리자 답변 작성 / 수정</label>
+                            <textarea id="reply-input-${item.id}" rows="2" placeholder="학생에게 안내할 분리배출 답변을 입력하세요..."
+                                      class="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-eco-500 resize-none">${escapeHTML(item.reply || '')}</textarea>
+                            <div class="flex justify-end gap-2">
+                                <button type="button" onclick="deleteReport(${item.id})" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium transition">
+                                    삭제
+                                </button>
+                                <button type="button" onclick="submitAdminReply(${item.id})" class="px-3 py-1.5 rounded-lg bg-eco-600 hover:bg-eco-700 text-white text-xs font-bold transition">
+                                    답변 등록
+                                </button>
+                            </div>
+                        </div>
+                    `
+                    : '';
+
+                return `
+                    <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm fade-in">
+                        <div class="flex items-start justify-between gap-2 mb-1.5">
+                            <h4 class="text-sm font-bold text-gray-800">Q. ${escapeHTML(item.itemName)}</h4>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${statusBadgeClass}">
+                                ${escapeHTML(item.status)}
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-600 leading-relaxed">${escapeHTML(item.question)}</p>
+                        ${replySection}
+                        ${adminControls}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function submitAdminReply(id) {
+            const textarea = document.getElementById(`reply-input-${id}`);
+            if (!textarea) return;
+
+            const replyText = textarea.value.trim();
+            const reports = loadReports();
+            const target = reports.find(r => r.id === id);
+
+            if (target) {
+                if (!replyText) {
+                    target.reply = '';
+                    target.status = '접수 대기';
+                    saveReports(reports);
+                    renderReports();
+                    showToast('답변이 비어 있어 접수 대기 상태로 전환되었습니다.');
+                } else {
+                    target.reply = replyText;
+                    target.status = '검토 완료';
+                    saveReports(reports);
+                    renderReports();
+                    showToast('관리자 답변이 등록되어 검토 완료로 변경되었습니다.');
+                }
+            }
+        }
+
+        function deleteReport(id) {
+            const reports = loadReports().filter(r => r.id !== id);
+            saveReports(reports);
+            renderReports();
+            showToast('문의 내역이 삭제되었습니다.');
+        }
+
+        document.getElementById('reportForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('reportItemName');
+            const descInput = document.getElementById('reportItemDesc');
+
+            const itemName = nameInput.value.trim();
+            const question = descInput.value.trim();
+
+            if (!itemName || !question) {
+                showToast('품목명과 궁금한 점을 모두 입력해주세요.');
+                return;
+            }
+
+            const reports = loadReports();
+            reports.unshift({
+                id: Date.now(),
+                itemName,
+                question,
+                status: '접수 대기',
+                reply: ''
+            });
+
+            saveReports(reports);
+            renderReports();
+            nameInput.value = '';
+            descInput.value = '';
+            showToast('제보가 접수되었습니다! 관리자 검토 후 답변이 등록됩니다.');
+        });
+    </script>
+</body>
+</html>
